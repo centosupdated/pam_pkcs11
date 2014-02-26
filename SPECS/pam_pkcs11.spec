@@ -6,7 +6,7 @@
 
 Name:           pam_pkcs11
 Version:        0.6.2
-Release:        10%{?dist}
+Release:        17%{?dist}
 Summary:        PKCS #11/NSS PAM login module
 
 Group:          System Environment/Base
@@ -17,11 +17,22 @@ Source1:	rh_pam_pkcs11.conf
 Source2:	rh_pkcs11_eventmgr.conf
 patch1:		pam_pkcs11-0.6.2-login_required.patch
 patch2:		pam_pkcs11-0.6.2-pcsc-lite.patch
+patch3:		pam_pkcs11-0.6.2-ldap_fix.patch
+patch4:		pam_pkcs11-0.6.2-nss_ldap_fix.patch
+patch5:		pam_pkcs11-0.6.2-bad_token_fix.patch
+Patch6:		pam_pkcs11-0.6.2-fix-arg-parsing.patch
+Patch7:		pam_pkcs11-0.6.2-no_errors.patch
+Patch8:		pam_pkcs11-0.6.2-no_remote_spew.patch
+Patch9:		pam_pkcs11-default-ssl.patch
+Patch10:	pam_pkcs11-0.6.2-coverity-fixes.patch
+Patch11:	pam_pkcs11-0.6.2-mem-leak.patch
+
+
 BuildRoot:      %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 BuildRequires:  pam-devel
-%{?_with_ldap:BuildRequires: openldap-devel}
-%{?_with_curl:BuildRequires: curl-devel}
+%{?with_ldap:BuildRequires: openldap-devel}
+%{?with_curl:BuildRequires: curl-devel}
 BuildRequires: libxslt 
 BuildRequires: docbook-style-xsl 
 BuildRequires: nss-devel >= %{nss_version} 
@@ -49,6 +60,15 @@ Additional included pam_pkcs11 related tools
 %setup -q -n pam_pkcs11-%{version}
 %patch1 -p1 -b .login-required
 %patch2 -p1 -b .pcsc-lite
+%patch3 -p1 -b .ldap-fix
+%patch4 -p1 -b .nss-ldap-fix
+%patch5 -p1 -b .bad-token-fix
+%patch6 -p1 -b .fix-arg-parsing
+%patch7 -p1 -b .no-errors
+%patch8 -p1 -b .no-remote-spew
+%patch9 -p1 -b .default-ssl
+%patch10 -p1 -b .coverity
+%patch11 -p1 -b .mem-leak
 
 %build
 
@@ -68,18 +88,14 @@ Additional included pam_pkcs11 related tools
     --with-debug  \
     --disable-dependency-tracking  \
     %{curl_flags} %{ldap_flags} 
-make CFLAGS="$RPM_OPT_FLAGS -O0 -ggdb3" 
+make CFLAGS="$RPM_OPT_FLAGS" 
 
 %install
 rm -rf $RPM_BUILD_ROOT
 make install DESTDIR=$RPM_BUILD_ROOT
 rm -f $RPM_BUILD_ROOT/%{_libdir}/%{name}/*.*a
-#
-# pam security directory is in /%{_lib} not %{_libdir}
-#
-mkdir -p $RPM_BUILD_ROOT/%{_lib}/security
-install -m 755 $RPM_BUILD_ROOT/%{_libdir}/security/%{name}.so $RPM_BUILD_ROOT/%{_lib}/security
-rm -rf $RPM_BUILD_ROOT/%{_libdir}/security
+rm -f $RPM_BUILD_ROOT/%{_libdir}/security/%{name}.*a
+
 #
 # set up config files
 #
@@ -125,7 +141,7 @@ rm -rf $RPM_BUILD_ROOT
 %{_bindir}/pkcs11_listcerts
 %dir %{_libdir}/%{name}
 %{_libdir}/%{name}/*.so
-/%{_lib}/security/%{name}.so
+%{_libdir}/security/%{name}.so
 %{_mandir}/man8/%{name}.8.gz
 %{_mandir}/man1/pkcs11_eventmgr.1.gz
 %{_mandir}/man1/pkcs11_inspect.1.gz
@@ -135,6 +151,27 @@ rm -rf $RPM_BUILD_ROOT
 %{_mandir}/man1/card_eventmgr.1.gz
 
 %changelog
+* Wed Feb 26 2014  Bob Relyea <rrelyea@redhat.com> - 0.6.2-17
+- Add spaces around the '=' on the cert_policy lines.
+
+* Mon Feb 24 2014  Bob Relyea <rrelyea@redhat.com> - 0.6.2-16
+- Fix memory leak in error path.
+- Fix sprintf buffer overflow in prompt.
+
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 0.6.2-15
+- Mass rebuild 2014-01-24
+
+* Tue Jan 21 2014 Bob Relyea <rrelyea@redhat.com> - 0.6.2-14
+- Install into %{_libdir}/system rather then /%{_lib}/system (rpmdiff error)
+- Fix coverity issues
+- Silence coverity warnings
+
+* Thu Jan 16 2014 Bob Relyea <rrelyea@redhat.com> - 0.6.2-13
+- Pick up RHEL 6 patches.
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 0.6.2-11
+- Mass rebuild 2013-12-27
+
 * Thu Feb 14 2013 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.6.2-10
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_19_Mass_Rebuild
 
@@ -150,19 +187,19 @@ rm -rf $RPM_BUILD_ROOT
 * Tue Feb 08 2011 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.6.2-6
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_15_Mass_Rebuild
 
-* Mon May 2 2010 Bob Relyea <rrelyea@redhat.com> - 0.6.2-5
+* Mon May 3 2010 Bob Relyea <rrelyea@redhat.com> - 0.6.2-5
 - Sigh, ocsp should be off by default
 
-* Mon May 2 2010 Bob Relyea <rrelyea@redhat.com> - 0.6.2-4
+* Mon May 3 2010 Bob Relyea <rrelyea@redhat.com> - 0.6.2-4
 - update config file
 
 * Fri Mar 19 2010 Bob Relyea <rrelyea@redhat.com> - 0.6.2-3
 - fix missing function
 
-* Wed Jan 5 2010 Bob Relyea <rrelyea@redhat.com> - 0.6.2-2
+* Wed Jan 13 2010 Bob Relyea <rrelyea@redhat.com> - 0.6.2-2
 - Pick up the latest pam_pkcs11 from upstream
 
-* Wed Jan 5 2010 Bob Relyea <rrelyea@redhat.com> - 0.6.2-1
+* Tue Jan 12 2010 Bob Relyea <rrelyea@redhat.com> - 0.6.2-1
 - Pick up the latest pam_pkcs11 from upstream
 
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_12_Mass_Rebuild
@@ -179,13 +216,13 @@ rm -rf $RPM_BUILD_ROOT
 * Tue Feb 19 2008 Fedora Release Engineering <rel-eng@fedoraproject.org> - 0.5.3-26
 - Autorebuild for GCC 4.3
 
-* Fri Aug 20 2007 Bob Relyea <rrelyea@redhat.com> - 0.5.3-25
+* Tue Aug 21 2007 Bob Relyea <rrelyea@redhat.com> - 0.5.3-25
 - Update License description to the new Fedora standard
 
 * Thu Mar 08 2007 Florian La Roche <laroche@redhat.com> - 0.5.3-24
 - remove empty rpm scripts
 
-* Sun Oct 13 2006 Jesse Keating <jkeating@redhat.com> - 0.5.3-23
+* Fri Oct 6 2006 Robert Relyea <rrelyea@redhat.com> - 0.5.3-23
 - turn OCSP off by default
 
 * Sun Oct 01 2006 Jesse Keating <jkeating@redhat.com> - 0.5.3-22
@@ -203,11 +240,11 @@ rm -rf $RPM_BUILD_ROOT
 - Use pam_syslog rather than syslog (patch by Tmraz).
 - Signal to the user that change password is not supported by pam_pkcs11.
 
-* Wed Sep 14 2006 Robert Relyea <rrelyea@redhat.com> 0.5.3-19
+* Thu Sep 14 2006 Robert Relyea <rrelyea@redhat.com> 0.5.3-19
 - Fix problem where pin was not being passed in the pam password variable
   correctly. Needed for Kerberos PKInit
 
-* Tue Sep 13 2006 Robert Relyea <rrelyea@redhat.com> 0.5.3-18
+* Wed Sep 13 2006 Robert Relyea <rrelyea@redhat.com> 0.5.3-18
 - define those apps that we shouldn't login initially with (screen-savers)
 
 * Tue Sep 12 2006 Robert Relyea <rrelyea@redhat.com> 0.5.3-17
@@ -219,7 +256,7 @@ rm -rf $RPM_BUILD_ROOT
 * Thu Sep 7 2006 Robert Relyea <rrelyea@redhat.com> 0.5.3-16
 - make sure we have l10n tools for the build itself
 
-* Mon Sep 1 2006 Robert Relyea <rrelyea@redhat.com> 0.5.3-15
+* Fri Sep 1 2006 Robert Relyea <rrelyea@redhat.com> 0.5.3-15
 - add l10n support
 - correct mapper order.
 - login should allow SSL Client Auth certs rather than restricting to Email
@@ -244,7 +281,7 @@ rm -rf $RPM_BUILD_ROOT
 * Mon Aug 21 2006 Robert Relyea <rrelyea@redhat.com> 0.5.3-11
 - Handle library paths in config file
 
-* Mon Aug 16 2006 Robert Relyea <rrelyea@redhat.com> 0.5.3-10
+* Wed Aug 16 2006 Robert Relyea <rrelyea@redhat.com> 0.5.3-10
 - remove sceventd
 
 * Mon Jul 24 2006 Ray Strode <rstrode@redhat.com> 0.5.3-9
@@ -275,27 +312,27 @@ rm -rf $RPM_BUILD_ROOT
 * Tue Jul 18 2006 Tomas Mraz <tmraz at redhat.com> 0.5.3-5
 - added a simple pkcs11_setup tool
 
-* Thu Jul 18 2006 Robert Relyea  <rrelyea at redhat.com>
+* Tue Jul 18 2006 Robert Relyea  <rrelyea at redhat.com>
 - Fix memory error in card_only.
 - Use the TEXT_INFO field for smart card prompting
 
 * Mon Jul 17 2006 Jesse Keating  <jkeating@redhat.com>  0.5.3-4
 - rebuild
 
-* Thu Jun 10 2006 Robert Relyea  <rrelyea at redhat.com>  0.5.3-3
+* Mon Jun 12 2006 Robert Relyea  <rrelyea at redhat.com>  0.5.3-3
 - Updated to 0.5.3 with card_only and NSS support
 
-* Mon Apr 20 2006 Robert Relyea < rrelyea at redhat.com > 0:0.5.1.-2.exp
+* Thu Apr 20 2006 Robert Relyea < rrelyea at redhat.com > 0:0.5.1.-2.exp
 - Added screenlocking helper support
 
-* Mon Mar 30 2006 Robert Relyea < rrelyea at redhat.com > 0:0.5.1.-1.exp
+* Thu Mar 30 2006 Robert Relyea < rrelyea at redhat.com > 0:0.5.1.-1.exp
 - Added NSS support.
 
 * Mon Jan 30 2006 Robert Relyea < rrelyea at redhat.com > 0:0.5.1.-0.demo
 - include coolkey support
 - added card_only option.
 
-* Thu Sep 7 2005 Juan Antonio Martinez <jonsito at teleline.es 0:0.5.3-2
+* Wed Sep 7 2005 Juan Antonio Martinez <jonsito at teleline.es 0:0.5.3-2
 - Add ldap_mapper.so as separate package, as it depends on external library
 - Changes from FC4 team
 
@@ -303,7 +340,7 @@ rm -rf $RPM_BUILD_ROOT
 - Update to 0.5.3
 - Remove tools package, and create pcsc one with pcsc-lite dependent files
 
-* Fri Apr 11 2005 Juan Antonio Martinez <jonsito at teleline.es 0:0.5.2-1
+* Mon Apr 11 2005 Juan Antonio Martinez <jonsito at teleline.es 0:0.5.2-1
 - Changed package name to pam_pkcs11
 
 * Fri Apr 8 2005 Juan Antonio Martinez <jonsito at teleline.es 0:0.5.2-0
@@ -315,17 +352,17 @@ rm -rf $RPM_BUILD_ROOT
 * Thu Apr 7 2005 Juan Antonio Martinez <jonsito at teleline.es 0:0.5.1-0
 - patches to avoid autotools in compile from tgz
 
-* Thu Mar 29 2005 Juan Antonio Martinez <jonsito at teleline.es 0:0.5-1
+* Tue Mar 29 2005 Juan Antonio Martinez <jonsito at teleline.es 0:0.5-1
 - upgrade to 0.5beta1 version
 - BuildRequires now complains compilation of html manual from xml file
 
-* Thu Feb 28 2005 Juan Antonio Martinez <jonsito at teleline.es> 0:0.4.4-2
+* Mon Feb 28 2005 Juan Antonio Martinez <jonsito at teleline.es> 0:0.4.4-2
 - New pkcs11_eventmgr app in "tools" package
 
 * Thu Feb 24 2005 Juan Antonio Martinez <jonsito at teleline.es> 0:0.4.4-1
 - Fix pcsc-lite dependencies
 
-* Thu Feb 15 2005 Juan Antonio Martinez <jonsito at teleline.es> 0:0.4.4-0
+* Tue Feb 15 2005 Juan Antonio Martinez <jonsito at teleline.es> 0:0.4.4-0
 - Update to 0.4.4b2
 
 * Sun Sep 12 2004 Ville Skyttä <ville.skytta at iki.fi> - 0:0.3b-0.fdr.1
