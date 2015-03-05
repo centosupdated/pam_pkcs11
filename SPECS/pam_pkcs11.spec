@@ -6,7 +6,7 @@
 
 Name:           pam_pkcs11
 Version:        0.6.2
-Release:        17%{?dist}
+Release:        18%{?dist}
 Summary:        PKCS #11/NSS PAM login module
 
 Group:          System Environment/Base
@@ -26,7 +26,7 @@ Patch8:		pam_pkcs11-0.6.2-no_remote_spew.patch
 Patch9:		pam_pkcs11-default-ssl.patch
 Patch10:	pam_pkcs11-0.6.2-coverity-fixes.patch
 Patch11:	pam_pkcs11-0.6.2-mem-leak.patch
-
+Patch12:	pam_pkcs11-0.6.2-drop_path.patch
 
 BuildRoot:      %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
@@ -69,6 +69,7 @@ Additional included pam_pkcs11 related tools
 %patch9 -p1 -b .default-ssl
 %patch10 -p1 -b .coverity
 %patch11 -p1 -b .mem-leak
+%patch12 -p1 -b .drop-path
 
 %build
 
@@ -151,6 +152,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_mandir}/man1/card_eventmgr.1.gz
 
 %changelog
+* Wed Sep 24 2014 Bob Relyea <rrelyea@redhat.com> 0.6.2-18
+- Handle PKCS #11 modules when NSS or pam_pkcs11 only specify a partial path
+
 * Wed Feb 26 2014  Bob Relyea <rrelyea@redhat.com> - 0.6.2-17
 - Add spaces around the '=' on the cert_policy lines.
 
