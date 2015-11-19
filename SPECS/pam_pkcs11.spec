@@ -6,7 +6,7 @@
 
 Name:           pam_pkcs11
 Version:        0.6.2
-Release:        18%{?dist}
+Release:        24%{?dist}
 Summary:        PKCS #11/NSS PAM login module
 
 Group:          System Environment/Base
@@ -27,6 +27,9 @@ Patch9:		pam_pkcs11-default-ssl.patch
 Patch10:	pam_pkcs11-0.6.2-coverity-fixes.patch
 Patch11:	pam_pkcs11-0.6.2-mem-leak.patch
 Patch12:	pam_pkcs11-0.6.2-drop_path.patch
+Patch13:	pam_pkcs11-fix-conf-man.patch
+Patch14:	pam_pkcs11-0.6.2-uid-attribute.patch
+Patch15:	pam_pkcs11-0.6.2-fix-debug-output.patch
 
 BuildRoot:      %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
@@ -70,6 +73,16 @@ Additional included pam_pkcs11 related tools
 %patch10 -p1 -b .coverity
 %patch11 -p1 -b .mem-leak
 %patch12 -p1 -b .drop-path
+%patch13 -p1 -b .fix-conf-man
+%patch14 -p1 -b .uid-attribute
+%patch15 -p1 -b .fix-debug-output
+
+#
+# don't rebuilds pam_pkcs11.html it creates a bunch of unique ids, which 
+# creates unnecessary differences between 32 bit and 64 bit versions of the 
+# file
+#
+touch doc/pam_pkcs11.html
 
 %build
 
@@ -152,6 +165,25 @@ rm -rf $RPM_BUILD_ROOT
 %{_mandir}/man1/card_eventmgr.1.gz
 
 %changelog
+* Fri Sep 11 2015 Bob Relyea <rrelyea@redhat.com> 0.6.2-24
+- fix incorrect debug output in uid_attribute patch
+
+* Mon Aug 31 2015 Bob Relyea <rrelyea@redhat.com> 0.6.2-23
+- really fix dangling reference in the source man page file, not just the target
+
+* Tue Aug 25 2015 Bob Relyea <rrelyea@redhat.com> 0.6.2-22
+- Don't rebuild documentation for each platform. Doing so creates unique 
+document files which are shared and conflict on multilib installations.
+
+* Mon Jul 6 2015 Bob Relyea <rrelyea@redhat.com> 0.6.2-21
+- fix clang issue in upstream patch
+
+* Mon Jul 6 2015 Bob Relyea <rrelyea@redhat.com> 0.6.2-20
+- backport upstream uid_attribute patch
+
+* Mon Jul 6 2015 Bob Relyea <rrelyea@redhat.com> 0.6.2-19
+- Fix dangling reference to non-existant pam_pkcs11.conf man page.
+
 * Wed Sep 24 2014 Bob Relyea <rrelyea@redhat.com> 0.6.2-18
 - Handle PKCS #11 modules when NSS or pam_pkcs11 only specify a partial path
 
